@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEngineHost, UnknownSubject } from '../src/engine-host.js';
+import { startEngineServer } from '../src/engine-server.js';
 import { createRemoteEngine } from '../src/engines/remote.js';
 import { decide } from '../src/policy.js';
 
@@ -86,4 +87,24 @@ test('an engine only receives the published data', async () => {
 test('a remote engine needs https and a key', () => {
   assert.throws(() => createRemoteEngine({ url: 'http://engine.example', key: 'k' }), /https/);
   assert.throws(() => createRemoteEngine({ url: 'https://engine.example' }), /ENGINE_KEY/);
+});
+
+test('an engine service can check many keys, and keeps customers apart', async (t) => {
+  const seen = [];
+  const engine = fake({ open(id) { seen.push(id); } });
+  const keys = { 'key-a': { customer: 'a' }, 'key-b': { customer: 'b' }, 'key-old': { status: 402, code: 'key_expired' } };
+  const server = await startEngineServer({ authorize: (key) => keys[key] ?? {}, engine, port: 0 });
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const read = async (key) => {
+    const logged = [];
+    const s = createEngineHost(createRemoteEngine({ url: `http://127.0.0.1:${server.address().port}`, key }), { timeoutMs: 2000, log: (m) => logged.push(m) }).subject({});
+    return { label: (await s.read()).label, logged: logged.join() };
+  };
+  assert.equal((await read('key-a')).label, 'human');
+  assert.equal((await read('key-b')).label, 'human');
+  assert.deepEqual(seen.map((id) => id.split(':')[0]), ['a', 'b']);
+  const old = await read('key-old'), wrong = await read('nope');
+  assert.deepEqual([old.label, wrong.label], ['unsure', 'unsure']);
+  assert.match(old.logged, /expired/);
+  assert.match(wrong.logged, /did not accept/);
 });

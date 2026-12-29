@@ -8,15 +8,23 @@ import express from 'express';
 import { UnknownSubject } from './engine-host.js';
 import { createBasicEngine } from './engines/basic.js';
 
-export async function startEngineServer({ key, port = 4000, engine = createBasicEngine() }) {
+function oneKey(key) {
   if (!key || key.length < 16) throw new Error('ENGINE_KEY must be at least 16 characters');
   const digest = (x) => crypto.createHash('sha256').update(x).digest();
-  const expected = digest(`Bearer ${key}`);
+  const expected = digest(key);
+  return (given) => (crypto.timingSafeEqual(digest(given), expected) ? { customer: 'default' } : {});
+}
+
+// Give it one `key`, or an `authorize(key)` function for many customers. authorize
+// returns { customer } to let the request in, or { status, code } to refuse it.
+export async function startEngineServer({ key, authorize = oneKey(key), port = 4000, engine = createBasicEngine() }) {
   const app = express();
   app.disable('x-powered-by');
-  app.use((req, res, next) => {
-    if (crypto.timingSafeEqual(digest(req.headers.authorization ?? ''), expected)) return next();
-    res.status(401).json({ code: 'bad_key' });
+  app.use(async (req, res, next) => {
+    const { customer, status = 401, code = 'bad_key' } = await authorize(/^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '');
+    if (customer === undefined) return res.status(status).json({ code });
+    req.customer = customer;
+    next();
   });
   app.use(express.json({ limit: '20kb' }));
 
@@ -24,7 +32,7 @@ export async function startEngineServer({ key, port = 4000, engine = createBasic
     const subject = req.body?.subject;
     if (typeof subject !== 'string' || !subject || subject.length > 64) return res.status(400).json({ code: 'bad_subject' });
     try {
-      res.json((await engine[method](subject, ...(input ? [req.body[input]] : []))) ?? {});
+      res.json((await engine[method](`${req.customer}:${subject}`, ...(input ? [req.body[input]] : []))) ?? {});
     } catch (err) {
       if (err instanceof UnknownSubject) return res.status(404).json({ code: 'unknown_subject' });
       throw err;

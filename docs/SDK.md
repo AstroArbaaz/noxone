@@ -9,7 +9,7 @@ You need Node 20+, Express 5, and one server process (see [Limits](#limits)).
 NoxOne is installed from GitHub. It is not published on npm, so do not run `npm install noxone`: a package with that name would not be ours.
 
 ```
-npm install github:AstroArbaaz/noxone#v0.1.0 express
+npm install github:AstroArbaaz/noxone#v0.2.0 express
 ```
 
 ## Quick start
@@ -220,7 +220,7 @@ nox.onActivity((entry) => db.activity.insert(entry));
 | `name` | `'NoxOne'` | Shown in the passkey prompt |
 | `store` | in memory | Where passkeys and devices are kept. [Set this in production](#keep-passkeys-in-your-database) |
 | `mode` | `'enforce'` | `'shadow'` logs what `guard` would stop, without stopping it. Unsigned requests are still refused |
-| `engine` | basic engine | `{ url, key }` for a remote engine, or an object with the methods in `src/engine-host.js` |
+| `engine` | basic engine | `{ url, key }` for a remote engine, where `key` is its API key, or an object with the methods in `src/engine-host.js` |
 | `bodyLimit` | `'100kb'` | Largest request body |
 | `debug` | `false` | Sends scores and reasons to the browser. Never use it in production |
 

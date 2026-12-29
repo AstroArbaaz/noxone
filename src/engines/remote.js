@@ -16,6 +16,8 @@ export function createRemoteEngine({ url, key }) {
     });
     const data = await res.json().catch(() => null);
     if (res.status === 404 && data?.code === 'unknown_subject') throw new UnknownSubject();
+    if (data?.code === 'key_expired') throw new Error('The engine API key has expired. Renew it, or remove `engine` to use the built-in one');
+    if (res.status === 401) throw new Error('The engine did not accept the API key');
     if (!res.ok) throw new Error(`Engine answered ${res.status}`);
     return data;
   }
