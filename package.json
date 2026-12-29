@@ -1,0 +1,43 @@
+{
+  "name": "noxone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Continuous authentication: is this a human, and is it the same user?",
+  "license": "MIT",
+  "repository": "github:AstroArbaaz/noxone",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node demo/server.js",
+    "engine": "node src/engine-server.js",
+    "test": "node --test test/engine.test.js test/engine-host.test.js test/sdk.test.js test/server.test.js",
+    "test:page": "node --test test/page.test.js",
+    "test:sdk": "node test/sdk-live.js",
+    "attack": "node test/attack.js"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1"
+  },
+  "devDependencies": {
+    "express": "^5.3.0",
+    "playwright": "^1.66.1"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./browser": "./src/browser/client.js",
+    "./engine-server": "./src/engine-server.js",
+    "./engine-host": "./src/engine-host.js",
+    "./engines/basic": "./src/engines/basic.js",
+    "./engines/remote": "./src/engines/remote.js"
+  },
+  "files": [
+    "src",
+    "docs"
+  ],
+  "peerDependencies": {
+    "express": "^5.3.0"
+  }
+}

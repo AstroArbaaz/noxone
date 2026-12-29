@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoxOne demo</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <section class="app" aria-label="Example app">
+    <form id="login" hidden>
+      <h1>Sign in</h1>
+      <p class="lede">Play money, stored in memory. Everything is erased when the server stops. Use a made-up password.</p>
+      <label>Username <input name="name" autocomplete="username" required maxlength="64"></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="200"></label>
+      <div class="row">
+        <button type="submit" value="login">Sign in</button>
+        <button type="submit" value="signup" class="quiet">Create account</button>
+      </div>
+    </form>
+
+    <div id="account" hidden>
+      <header class="row spread">
+        <h1>Hello, <span id="name"></span></h1>
+        <button id="logout" class="quiet">Sign out</button>
+      </header>
+      <div id="passkey" class="callout" hidden>
+        <p>Add a passkey so you can confirm it's you when something looks off.</p>
+        <button id="addPasskey">Add passkey</button>
+      </div>
+      <p class="balance">$<span id="balance"></span><small>play money</small></p>
+      <form id="transfer">
+        <label>Amount to transfer <input name="amount" inputmode="numeric" value="25" required></label>
+        <button>Transfer</button>
+        <p class="hint">Asks for your passkey only when something is in doubt.</p>
+      </form>
+      <form id="email">
+        <label>Account email <input name="email" type="email" required></label>
+        <button>Change email</button>
+        <p class="hint">Always asks for your passkey.</p>
+      </form>
+    </div>
+
+    <div id="paused" hidden>
+      <h1>Session paused</h1>
+      <p class="lede">Your account is hidden until we can tell it's you. Try again in a few minutes, or sign out.</p>
+      <div class="row">
+        <button id="retry">Try again</button>
+        <button id="pausedLogout" class="quiet">Sign out</button>
+      </div>
+    </div>
+    <p id="message" role="status"></p>
+  </section>
+
+  <section class="monitor" aria-label="NoxOne monitor">
+    <h2>Is this a human?</h2>
+    <p class="score"><span id="score">0.50</span><b id="label">Unsure</b></p>
+    <div class="track" aria-hidden="true"><i id="mark"></i></div>
+    <div class="ends" aria-hidden="true"><span>Human</span><span>Automated</span></div>
+    <ul id="reasons"></ul>
+
+    <h2>Is it the same user?</h2>
+    <p id="same" class="same">Not signed in yet</p>
+
+    <h2>What it did</h2>
+    <ol id="log"></ol>
+  </section>
+</main>
+</body>
+</html>
