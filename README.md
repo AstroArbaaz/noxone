@@ -109,4 +109,4 @@ Everything in this repository is under the [MIT licence](LICENSE). An engine tha
 
 ## Report a vulnerability
 
-Write to security@noxone.net. Please do not open a public issue.
+[Report it privately on GitHub](https://github.com/AstroArbaaz/noxone/security/advisories/new). Please do not open a public issue.

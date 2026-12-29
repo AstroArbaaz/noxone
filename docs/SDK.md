@@ -6,7 +6,7 @@ You need Node 20+, Express 5, and one server process (see [Limits](#limits)).
 
 ## Install
 
-NoxOne is not on npm yet. Install it from GitHub:
+NoxOne is installed from GitHub. It is not published on npm, so do not run `npm install noxone`: a package with that name would not be ours.
 
 ```
 npm install github:AstroArbaaz/noxone#v0.1.0 express
