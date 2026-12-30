@@ -24,13 +24,15 @@ const ADD_PASSKEY_MS = 5 * 60_000;
 const SESSION_MS = 8 * 60 * 60_000;
 const SIGNED_OUT_IDLE_MS = 30 * 60_000;
 const HISTORY = 200; // activity entries kept per user
+const MAX_USED_IDS = 2000;
+const MAX_TICKETS = 50;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 const sha = (x) => crypto.createHash('sha256').update(x).digest('base64url');
 const equal = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const deviceId = ({ x, y }) => sha(JSON.stringify([x, y]));
 
-export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), engine, mode = 'enforce', bodyLimit = '100kb', debug = false } = {}) {
+export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), engine, mode = 'enforce', bodyLimit = '100kb', debug = false, maxSessions = 50_000 } = {}) {
   const site = new URL(origin);
   const secure = site.protocol === 'https:';
   if (!secure && site.hostname !== 'localhost') throw new Error('NoxOne: origin must use https, except on localhost');
@@ -87,9 +89,18 @@ export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), e
   let sweptAt = Date.now();
   function createSession(res, { jwk, engine: subject, context, user = null, log = [] }) {
     const now = Date.now();
-    if (now - sweptAt > 60_000) {
+    if (now - sweptAt > 60_000 || sessions.size >= maxSessions) {
       sweptAt = now;
       for (const old of sessions.values()) if (expired(old, now)) dropSession(old);
+    }
+    if (sessions.size >= maxSessions) {
+      // Drop the oldest signed-out session first; if none, drop the oldest session.
+      let victim;
+      for (const old of sessions.values()) {
+        if (!old.user) { victim = old; break; }
+        if (!victim) victim = old;
+      }
+      if (victim) dropSession(victim);
     }
     const sid = crypto.randomBytes(24).toString('base64url');
     const s = {
@@ -149,6 +160,7 @@ export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), e
     const now = Date.now();
     for (const [k, t] of s.usedIds) if (now - t > CHALLENGE_MS) s.usedIds.delete(k);
     if (s.usedIds.has(id)) return res.status(409).json({ code: 'replayed' });
+    if (s.usedIds.size >= MAX_USED_IDS) return res.status(429).json({ code: 'too_many_requests', why: 'Too many requests.' });
     s.usedIds.set(id, now);
     s.seenAt = now;
 
@@ -212,6 +224,10 @@ export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), e
       note(s, shadow ? 'would_stop' : 'stopped', `${shadow ? 'Shadow mode, would have stopped' : 'Stopped'} ${extra.path}. ${verdict.why}`, 'warn', extra);
       if (shadow) return next();
       const ticket = crypto.randomUUID();
+      if (s.tickets.size >= MAX_TICKETS) {
+        const oldest = s.tickets.keys().next().value;
+        if (oldest !== undefined) s.tickets.delete(oldest);
+      }
       // The passkey approves this exact request, not "anything for a while".
       s.tickets.set(ticket, { target: verdict.outcome === 'paused' ? 'resume' : target, expires: now + TICKET_MS, verified: false });
       res.status(403).json({ code: verdict.outcome, why: say(verdict.why, "We need to check it's you"), ticket });
@@ -226,11 +242,16 @@ export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), e
     if (trusted) await store.rememberDevice(user.id, old.device);
     const known = trusted || await store.isKnownDevice(user.id, old.device);
     if (sessions.get(old.sid) !== old) throw Object.assign(new Error('NoxOne: the session ended during login'), { status: 409 });
-    // New id at login, same device key, and what we learned before login is kept.
+    // New id at login, same device key. Keep pre-login telemetry for the same
+    // user, but start a fresh engine subject if switching accounts in one browser
+    // so one user's latched flags never bleed onto another.
     sessions.delete(old.sid);
-    const s = createSession(res, { jwk: old.jwk, engine: old.engine, context: old.seen, user: { id: user.id, name: String(user.name ?? user.id) }, log: old.log });
+    const switchingUser = old.user && String(old.user.id) !== String(user.id);
+    const subject = switchingUser ? engines.subject(old.seen) : old.engine;
+    if (switchingUser) old.engine.close();
+    const s = createSession(res, { jwk: old.jwk, engine: subject, context: old.seen, user: { id: user.id, name: String(user.name ?? user.id) }, log: switchingUser ? [] : old.log });
     s.verifiedAt = Date.now();
-    s.lastWindow = old.lastWindow;
+    s.lastWindow = switchingUser ? null : old.lastWindow;
     if (!known) s.doubts.device = 'First time on this device';
     bind(req, s);
     res.setHeader('x-next-challenge', newChallenge(s.sid));
@@ -248,9 +269,10 @@ export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), e
     note(s, 'trusted', 'Confirmed by the app', 'good');
   }
 
-  function logout(req) {
+  function logout(req, res) {
     const s = sessionOf(req);
     dropSession(s);
+    res?.append('Set-Cookie', `${cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure ? '; Secure' : ''}`);
     note(s, 'logout', 'Signed out');
   }
 

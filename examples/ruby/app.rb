@@ -15,7 +15,7 @@ def hashed(password, salt)
 end
 
 def same?(a, b)
-  OpenSSL::Digest.digest('SHA256', a) == OpenSSL::Digest.digest('SHA256', b)
+  OpenSSL.fixed_length_secure_compare(OpenSSL::Digest.digest('SHA256', a), OpenSSL::Digest.digest('SHA256', b))
 end
 
 def handle(req, res)

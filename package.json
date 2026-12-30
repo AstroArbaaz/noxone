@@ -7,7 +7,7 @@
   "repository": "github:AstroArbaaz/noxone",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "start": "node demo/server.js",

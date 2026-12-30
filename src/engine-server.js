@@ -28,6 +28,7 @@ export async function startEngineServer({ key, authorize = oneKey(key), port = 4
     next();
   });
   app.use(express.json({ limit: '20kb' }));
+  app.use((err, _req, res, next) => (err?.type === 'entity.parse.failed' ? res.status(400).json({ code: 'bad_json' }) : next(err)));
 
   const route = (method, input) => app.post(`/v1/${method}`, async (req, res) => {
     const subject = req.body?.subject;

@@ -37,11 +37,18 @@ export function createEngineHost(engine, { timeoutMs = 300, tripAfter = 3, retry
       timer = setTimeout(() => { reject(new Error(`Engine took longer than ${timeoutMs} ms`)); abort.abort(); }, timeoutMs);
     });
     try {
-      return await Promise.race([Promise.resolve().then(() => engine[method](...args, abort.signal)), timeout]);
+      const work = Promise.resolve().then(() => engine[method](...args, abort.signal));
+      // Prevent unhandled rejection if the engine rejects after timeout wins.
+      work.catch(() => {});
+      return await Promise.race([work, timeout]);
     } finally { clearTimeout(timer); }
   }
 
   function failed(err) {
+    if (err?.noTrip) {
+      log(`[engine] ${err.message}. Sensitive actions need a passkey until resolved.`);
+      return;
+    }
     failures++;
     // After repeated failures stop calling for a while, so an outage does not
     // add a timeout to every request.

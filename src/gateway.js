@@ -91,7 +91,7 @@ export function createGateway({ origin, upstream, secret, protect = '/api', rule
             if (!who.get('id')) throw new Error('X-NoxOne-Login needs an id');
             await nox.login(req, res, { id: who.get('id'), name: who.get('name') ?? who.get('id') }, { trusted: who.get('trusted') === '1' });
           } else if (said('trust') === '1') await nox.trust(req);
-          if (said('logout') === '1') nox.logout(req);
+          if (said('logout') === '1') nox.logout(req, res);
         }
         const skip = new Set([...HOP, ...String(back.headers.connection ?? '').toLowerCase().split(',').map((h) => h.trim())]);
         for (const [k, v] of Object.entries(back.headers)) {

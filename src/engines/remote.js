@@ -15,10 +15,12 @@ export function createRemoteEngine({ url, key }) {
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     });
     const data = await res.json().catch(() => null);
+    const fail = (message, noTrip = false) => Object.assign(new Error(message), noTrip ? { noTrip: true } : {});
     if (res.status === 404 && data?.code === 'unknown_subject') throw new UnknownSubject();
-    if (data?.code === 'key_expired') throw new Error('The engine API key has expired. Renew it, or remove `engine` to use the built-in one');
-    if (res.status === 401) throw new Error('The engine did not accept the API key');
-    if (!res.ok) throw new Error(`Engine answered ${res.status}`);
+    if (data?.code === 'key_expired') throw fail('The engine API key has expired. Renew it, or remove `engine` to use the built-in one', true);
+    if (res.status === 429) throw fail('The engine API key hit its per-minute call limit', true);
+    if (res.status === 401) throw fail('The engine did not accept the API key', true);
+    if (!res.ok) throw fail(`Engine answered ${res.status}`);
     return data;
   }
 

@@ -141,6 +141,7 @@ function environment() {
     const gl = document.createElement('canvas').getContext('webgl');
     const info = gl?.getExtension('WEBGL_debug_renderer_info');
     gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch { /* no WebGL: say nothing rather than guess */ }
   env = { webdriver: navigator.webdriver === true, softwareGpu: /swiftshader|llvmpipe|software/i.test(gpu) };
   return env;
@@ -160,7 +161,7 @@ export class NoxOne extends EventTarget {
     s.activity = new Activity(s.listening.signal);
     s.failedRenewals = 0;
     await s.hello();
-    s.timer = setInterval(() => s.flush().catch(() => {}), intervalMs);
+    s.timer = setInterval(() => { if (!document.hidden) s.flush().catch(() => {}); }, intervalMs);
     return s;
   }
 
@@ -198,16 +199,15 @@ export class NoxOne extends EventTarget {
     const target = new URL(url, location.origin);
     if (target.origin !== location.origin) throw new Error('NoxOne only signs requests to its own site');
     const path = target.pathname + target.search;
-    const text = body === undefined || method === 'GET' ? '' : JSON.stringify(body);
+    const noBody = method === 'GET' || method === 'HEAD';
+    const text = body === undefined || noBody ? '' : JSON.stringify(body);
     const send = async () => {
       const id = crypto.randomUUID();
       const hash = b64u(await crypto.subtle.digest('SHA-256', enc.encode(text)));
       const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, this.pair.privateKey, enc.encode([method, path, this.challenge, id, hash].join('\n')));
-      const res = await fetch(path, {
-        method,
-        headers: { 'content-type': 'application/json', 'x-challenge': this.challenge, 'x-request-id': id, 'x-proof': b64u(sig) },
-        body: method === 'GET' ? undefined : text,
-      });
+      const headers = { 'x-challenge': this.challenge, 'x-request-id': id, 'x-proof': b64u(sig) };
+      if (!noBody) headers['content-type'] = 'application/json';
+      const res = await fetch(path, { method, headers, body: noBody ? undefined : text });
       this.challenge = res.headers.get('x-next-challenge') ?? this.challenge;
       return { ok: res.ok, status: res.status, data: (await res.json().catch(() => null)) ?? {} };
     };

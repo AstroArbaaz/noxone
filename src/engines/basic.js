@@ -106,7 +106,7 @@ export function resetAfterPasskey(state, now = Date.now()) {
   Object.assign(state, { behaviour: 0, recentBot: {}, recentHuman: {}, updatedAt: now });
 }
 
-export function createBasicEngine() {
+export function createBasicEngine({ maxSubjects = 50_000 } = {}) {
   const subjects = new Map(); // subject -> { state, usedAt }
   let sweptAt = Date.now();
 
@@ -120,11 +120,15 @@ export function createBasicEngine() {
   return {
     open(subject, context) {
       const now = Date.now();
-      if (now - sweptAt > 60_000) {
+      if (now - sweptAt > 60_000 || subjects.size >= maxSubjects) {
         sweptAt = now;
         for (const [id, e] of subjects) if (now - e.usedAt > FORGET_MS) subjects.delete(id);
       }
       if (subjects.has(subject)) return;
+      if (subjects.size >= maxSubjects) {
+        const oldest = subjects.keys().next().value;
+        if (oldest !== undefined) subjects.delete(oldest);
+      }
       const state = newHumanState(now);
       const ua = String(context?.ua ?? ''), os = String(context?.platform ?? '').replaceAll('"', '');
       if (/headless/i.test(ua)) latch(state, 'headless', 5, 'Browser identifies itself as headless');

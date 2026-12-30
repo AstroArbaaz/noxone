@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 export function sqliteStore(file) {
   const db = new DatabaseSync(file);
   db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS passkeys (user_id TEXT NOT NULL, id TEXT NOT NULL, public_key BLOB NOT NULL, counter INTEGER NOT NULL, transports TEXT NOT NULL, PRIMARY KEY (user_id, id)) STRICT;
     CREATE TABLE IF NOT EXISTS devices (user_id TEXT NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (user_id, device_id)) STRICT;
   `);
