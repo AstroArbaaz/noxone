@@ -163,6 +163,7 @@ export function createNoxOne({ origin, name = 'NoxOne', store = memoryStore(), e
     }
     s.seen = seen;
     bodyHash.set(req, sha(raw));
+    req.rawBody = raw;
     bind(req, s);
     res.setHeader('x-next-challenge', newChallenge(s.sid));
     next();

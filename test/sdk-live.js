@@ -1,5 +1,5 @@
 // Proves the SDK works outside this repository: packs it, installs it in a new
-// temporary project, runs the example from docs/SDK.md in a real browser, and
+// temporary project, runs the examples from docs/SDK.md and docs/BROWSER.md in a real browser, and
 // deletes the project. Needs internet, and Chromium as for `npm run attack`.
 //   KEEP=1 npm run test:sdk   keeps the project so you can look at it
 import assert from 'node:assert/strict';
@@ -99,7 +99,9 @@ try {
       assert.equal(activity[0].type, 'alert');
     }),
     check('The browser SDK works with a bundler', async () => {
-      await fs.writeFile(path.join(dir, 'entry.js'), "import { NoxOne } from 'noxone/browser';\nwindow.started = NoxOne.start().then((n) => n.request('GET', '/api/me'));\n");
+      const [, shared] = /```js\n(\/\/ nox\.js[\s\S]*?)\n```/.exec(await fs.readFile(path.join(repo, 'docs/BROWSER.md'), 'utf8'));
+      await fs.writeFile(path.join(dir, 'nox.js'), shared);
+      await fs.writeFile(path.join(dir, 'entry.js'), "import { nox } from './nox.js';\nwindow.started = nox.then((n) => n.request('GET', '/api/me'));\n");
       await run(path.join(dir, 'node_modules/.bin/esbuild'), ['entry.js', '--bundle', '--outfile=bundle.js'], { cwd: dir });
       const page = await (await person.newContext({ userAgent })).newPage();
       await page.route('**/bundled', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }));

@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>My app</title>
+<form id="signin">
+  <input name="name" placeholder="Name" required>
+  <input name="password" type="password" placeholder="Password" required>
+  <button value="login">Sign in</button> <button value="signup">Create account</button>
+</form>
+<div id="app" hidden>
+  <p>Balance: <b id="balance"></b></p>
+  <button id="addPasskey">Add passkey</button>
+  <button id="transfer">Transfer 25</button>
+  <button id="email">Change email</button>
+  <button id="logout">Sign out</button>
+</div>
+<p id="message" role="status"></p>
+
+<script type="module">
+  import { NoxOne } from '/noxone/client.js';
+  const $ = (id) => document.getElementById(id);
+  const say = (text) => { $('message').textContent = text; };
+
+  const nox = await NoxOne.start();
+
+  async function load() {
+    const me = await nox.request('GET', '/api/me');
+    $('app').hidden = !me.ok;
+    $('signin').hidden = me.ok;
+    if (me.ok) $('balance').textContent = me.data.balance;
+    else if (me.data.code === 'paused') say('Paused. Confirm with a passkey to continue.');
+  }
+
+  $('signin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { name, password } = e.target.elements;
+    const out = await nox.request('POST', `/api/${e.submitter.value}`, { name: name.value, password: password.value });
+    say(out.ok ? '' : out.data.why);
+    if (out.ok) await load();
+  });
+  $('addPasskey').onclick = async () => { const out = await nox.addPasskey(); say(out.ok ? 'Passkey added' : out.why); };
+  $('transfer').onclick = async () => {
+    const out = await nox.request('POST', '/api/transfer', { amount: 25 });
+    say(out.ok ? 'Transferred' : out.data.why);
+    if (out.ok) $('balance').textContent = out.data.balance;
+  };
+  $('email').onclick = async () => {
+    const out = await nox.request('POST', '/api/email', { email: 'new@example.com' });
+    say(out.ok ? 'Email changed' : out.data.why);
+  };
+  $('logout').onclick = async () => { await nox.request('POST', '/api/logout'); location.reload(); };
+
+  nox.addEventListener('ended', (e) => {
+    if (e.detail.loggedIn) return load();
+    $('app').hidden = true;
+    $('signin').hidden = false;
+    say('Your session has ended. Sign in again.');
+  });
+  await load();
+</script>

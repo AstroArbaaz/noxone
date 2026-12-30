@@ -17,7 +17,8 @@ function oneKey(key) {
 
 // Give it one `key`, or an `authorize(key)` function for many customers. authorize
 // returns { customer } to let the request in, or { status, code } to refuse it.
-export async function startEngineServer({ key, authorize = oneKey(key), port = 4000, engine = createBasicEngine() }) {
+// It speaks plain http: only change `host` when something in front handles https.
+export async function startEngineServer({ key, authorize = oneKey(key), port = 4000, host = '127.0.0.1', engine = createBasicEngine() }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(async (req, res, next) => {
@@ -40,7 +41,7 @@ export async function startEngineServer({ key, authorize = oneKey(key), port = 4
   });
   route('open', 'context'); route('observe', 'telemetry'); route('read'); route('confirmed'); route('close');
 
-  const server = app.listen(port, '127.0.0.1');
+  const server = app.listen(port, host);
   await once(server, 'listening');
   return server;
 }

@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration } from './webauthn.js';
 
-// NoxOne browser SDK. See docs/SDK.md. Two jobs:
+// NoxOne browser SDK. See docs/BROWSER.md. Two jobs:
 //   1. Sign every request with a key that cannot leave this browser, so a
 //      copied session cookie is useless anywhere else.
 //   2. Summarise how the page is being used. It never stores or sends which

@@ -12,7 +12,7 @@ export async function device(url) {
   const d = { cookie: '', challenge: '' };
   const send = async (method, path, headers, body) => {
     const res = await fetch(url + path, { method, headers: { 'content-type': 'application/json', cookie: d.cookie, ...headers }, body });
-    d.cookie = res.headers.get('set-cookie')?.split(';')[0] ?? d.cookie;
+    d.cookie = res.headers.getSetCookie().find((c) => /^(__Host-)?noxone=/.test(c))?.split(';')[0] ?? d.cookie;
     d.challenge = res.headers.get('x-next-challenge') ?? d.challenge;
     return { status: res.status, data: await res.json() };
   };

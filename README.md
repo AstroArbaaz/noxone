@@ -23,6 +23,7 @@ Open http://localhost:3000 (use `localhost`, not `127.0.0.1`, or passkeys won't 
 | `npm test` | Tests the scoring rules, policy, engine failures, SDK methods and signed requests |
 | `npm run test:page` | Tests the page in a browser, on its own server. Needs the same Chromium install as below |
 | `npm run test:sdk` | Installs the SDK in a temporary project, runs the guide's example in a browser, then deletes it. Needs internet |
+| `npm run test:gateway` | Installs the gateway in a temporary project and runs the Python and Ruby examples behind it in a browser. Needs `python3`, `ruby` and internet |
 | `npm run attack` | Attacks the running demo with an automated browser. Run `npx playwright install chromium` once first |
 | `npm run engine` | Runs the basic engine as a separate service. Needs `ENGINE_KEY` |
 | `MODE=shadow npm start` | Logs what it would have stopped, without stopping it |
@@ -64,7 +65,15 @@ ENGINE_KEY=<the same> ENGINE_URL=http://localhost:4000 npm start
 
 ## Use it in your own app
 
-See [docs/SDK.md](docs/SDK.md) for installing it, a complete example, and how to look up a user's activity and how their session looks. The short version:
+NoxOne has two halves, and every app needs both:
+
+| Half | Pick | Guide |
+|---|---|---|
+| **In the browser** | Browser SDK | [docs/BROWSER.md](docs/BROWSER.md) |
+| **On the server** | Gateway, for an app in any language | [docs/GATEWAY.md](docs/GATEWAY.md), with working [Python](examples/python/app.py) and [Ruby](examples/ruby/app.rb) apps |
+| | or the server SDK, for Express | [docs/SDK.md](docs/SDK.md) |
+
+The server half sets the rules. In Express:
 
 ```js
 app.get('/api/account', nox.guard('read'), handler);
@@ -72,7 +81,7 @@ app.post('/api/transfer', nox.guard('sensitive'), handler);
 app.post('/api/email', nox.guard('sensitive', { always: true }), handler);
 ```
 
-In the browser, send app requests through the SDK:
+The browser half sends the requests:
 
 ```js
 const nox = await NoxOne.start();
@@ -88,6 +97,9 @@ await nox.request('POST', '/api/transfer', { amount: 25 });
 - `src/engine-host.js`: timeouts, checks and the safe fallback around any engine.
 - `src/engines/basic.js`, `remote.js`: the built-in engine, and the client for a remote one.
 - `src/engine-server.js`: runs an engine as a service.
+- `src/gateway.js`, `gateway-cli.js`: the gateway, for apps in any language.
+- `src/sqlite-store.js`: keeps passkeys and known devices in one file.
+- `examples/`: Python and Ruby apps behind the gateway.
 - `demo/`: the demo app, built on the SDK.
 - `test/`: rule, engine, SDK, server and page tests, the disposable-project test, and browser attacks.
 

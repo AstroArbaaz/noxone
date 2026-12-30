@@ -1,6 +1,6 @@
 {
   "name": "noxone",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Continuous authentication: is this a human, and is it the same user?",
   "license": "MIT",
@@ -12,9 +12,10 @@
   "scripts": {
     "start": "node demo/server.js",
     "engine": "node src/engine-server.js",
-    "test": "node --test test/engine.test.js test/engine-host.test.js test/sdk.test.js test/server.test.js",
+    "test": "node --test test/engine.test.js test/engine-host.test.js test/gateway.test.js test/sdk.test.js test/server.test.js",
     "test:page": "node --test test/page.test.js",
     "test:sdk": "node test/sdk-live.js",
+    "test:gateway": "node test/gateway-live.js",
     "attack": "node test/attack.js"
   },
   "dependencies": {
@@ -31,13 +32,19 @@
     "./engine-server": "./src/engine-server.js",
     "./engine-host": "./src/engine-host.js",
     "./engines/basic": "./src/engines/basic.js",
-    "./engines/remote": "./src/engines/remote.js"
+    "./engines/remote": "./src/engines/remote.js",
+    "./gateway": "./src/gateway.js",
+    "./sqlite-store": "./src/sqlite-store.js"
   },
   "files": [
     "src",
-    "docs"
+    "docs",
+    "examples"
   ],
   "peerDependencies": {
     "express": "^5.3.0"
+  },
+  "bin": {
+    "noxone-gateway": "src/gateway-cli.js"
   }
 }

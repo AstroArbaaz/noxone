@@ -1,6 +1,15 @@
-# Using the NoxOne SDK
+# The server SDK, for Express
 
 NoxOne adds two running checks to an app that already has a login: **is this a human**, and **is it still the same user**. When in doubt, it asks for a passkey.
+
+It has two halves, and every app needs both:
+
+| Half | Where it runs | What it does |
+|---|---|---|
+| **Server SDK** (this guide) | Inside your Express app | Checks each request and applies your rules |
+| **[Browser SDK](BROWSER.md)** | In your web page | Signs each request, sums up how the page is being used, and shows the passkey prompt |
+
+Both come in the one `noxone` package. **For Python, Go, PHP, Ruby, Java or anything else, use the [gateway](GATEWAY.md)** in place of the server SDK.
 
 You need Node 20+, Express 5, and one server process (see [Limits](#limits)).
 
@@ -9,14 +18,14 @@ You need Node 20+, Express 5, and one server process (see [Limits](#limits)).
 NoxOne is installed from GitHub. It is not published on npm, so do not run `npm install noxone`: a package with that name would not be ours.
 
 ```
-npm install github:AstroArbaaz/noxone#v0.2.0 express
+npm install github:AstroArbaaz/noxone#v0.3.0 express
 ```
 
 ## Quick start
 
-These two files are a complete app. `npm run test:sdk` runs exactly this code. Your project needs `"type": "module"` in `package.json`.
+These two files are a complete app: `server.js` uses the server SDK, and `index.html` uses the browser SDK. `npm run test:sdk` runs exactly this code. Your project needs `"type": "module"` in `package.json`.
 
-**server.js**
+**server.js**, the server half
 
 <!-- file: server.js -->
 ```js
@@ -83,7 +92,7 @@ admin.post('/sessions/:id/end', (req, res) => res.json({ ended: nox.endSession(r
 admin.listen(Number(process.env.ADMIN_PORT ?? 3101), '127.0.0.1');
 ```
 
-**index.html**
+**index.html**, the browser half. The [browser SDK guide](BROWSER.md) explains each call.
 
 <!-- file: index.html -->
 ```html
@@ -210,7 +219,7 @@ History is lost on restart. To keep it, save it yourself:
 nox.onActivity((entry) => db.activity.insert(entry));
 ```
 
-## Server reference
+## Reference
 
 ### `createNoxOne(options)`
 
@@ -255,7 +264,7 @@ Pass `trusted: true` to `login` only right after signup, or after a check strong
 
 ### Keep passkeys in your database
 
-The default store forgets everything on restart. Pass an object with these async methods:
+The default store forgets everything on restart. To use one file (Node 22.13+), pass `sqliteStore('noxone.db')` from `noxone/sqlite-store`. For your own database, pass an object with these async methods:
 
 | Method | |
 |---|---|
@@ -264,34 +273,6 @@ The default store forgets everything on restart. Pass an object with these async
 | `updateCounter(userId, passkeyId, counter)` | |
 | `isKnownDevice(userId, deviceId)` | `true` or `false` |
 | `rememberDevice(userId, deviceId)` | |
-
-## Browser reference
-
-Import from `/noxone/client.js`, or from `noxone/browser` with a bundler. The server needs `nox.routes()` either way.
-
-| Call | What it does |
-|---|---|
-| `await NoxOne.start({ onConfirm })` | Starts the checks. Call once per page |
-| `await nox.request(method, path, body)` | Sends signed JSON, showing the passkey prompt if needed. Returns `{ ok, status, data }` |
-| `await nox.addPasskey()` | Returns `{ ok, code, why }` |
-| `nox.stop()` | Stops watching and reporting |
-
-**Use `nox.request` for everything under `protect()`.** Plain `fetch` is not signed, and an unsigned request ends the session.
-
-To explain the passkey prompt first, pass `onConfirm`:
-
-```js
-const nox = await NoxOne.start({
-  async onConfirm({ why, paused, confirm }) {
-    showMessage(`${why}. Confirm with your passkey.`);
-    return confirm();
-  },
-});
-```
-
-If it was not confirmed, `request` returns status 403, and `data.confirm` says why: `no_passkey`, `cancelled`, `expired` or `failed`.
-
-The `ended` event fires when the session is over. `event.detail.loggedIn` is `true` if another tab has already signed in again, and `recovered` is `false` if cookies seem to be blocked.
 
 ## Going live
 
@@ -306,4 +287,4 @@ The `ended` event fires when the session is over. `event.detail.loggedIn` is `tr
 - **One server process.** Sessions are in memory, so a restart signs everyone out, and several processes would not share sessions.
 - **JSON through `nox.request`.** No file uploads, streaming or WebSockets under `protect()`.
 - **One passkey per user,** with no built-in recovery if it is lost.
-- **Express 5 only,** and no TypeScript types yet.
+- **Express 5 only,** and no TypeScript types yet. Other frameworks and languages can use the [gateway](GATEWAY.md).

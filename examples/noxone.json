@@ -1,0 +1,13 @@
+{
+  "origin": "http://localhost:3000",
+  "upstream": "http://127.0.0.1:8000",
+  "name": "My app",
+  "protect": "/api",
+  "rules": [
+    { "method": "POST", "path": "/api/signup", "guard": "public" },
+    { "method": "POST", "path": "/api/login", "guard": "public" },
+    { "method": "GET", "path": "/api/me", "guard": "read" },
+    { "method": "POST", "path": "/api/transfer", "guard": "sensitive" },
+    { "method": "POST", "path": "/api/email", "guard": "always" }
+  ]
+}
